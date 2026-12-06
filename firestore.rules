@@ -1,0 +1,176 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidProduct(data) {
+      return data.userId is string &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             data.title is string &&
+             data.title.size() >= 1 &&
+             data.title.size() <= 120 &&
+             data.brand is string &&
+             data.brand.size() >= 1 &&
+             data.brand.size() <= 60 &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 600)) &&
+             data.category in ['TECH', 'AUDIO', 'WORKSPACE', 'WELLNESS', 'HOME', 'OTHER'] &&
+             data.imageKey in ['tech', 'audio', 'workspace', 'wellness', 'home', 'default'] &&
+             data.affiliateUrl is string &&
+             data.affiliateUrl.size() >= 8 &&
+             data.affiliateUrl.size() <= 500 &&
+             data.affiliateUrl.matches('^https?://.*') &&
+             (!('affiliateTag' in data) || (data.affiliateTag is string && data.affiliateTag.size() <= 60)) &&
+             data.priceCents is int &&
+             data.priceCents > 0 &&
+             data.priceCents <= 100000000 &&
+             data.commissionBps is int &&
+             data.commissionBps >= 100 &&
+             data.commissionBps <= 8000 &&
+             data.active is bool &&
+             data.clicks is int &&
+             data.clicks >= 0 &&
+             data.clicks <= 1000000000 &&
+             data.conversions is int &&
+             data.conversions >= 0 &&
+             data.conversions <= 1000000000 &&
+             data.totalSalesCents is int &&
+             data.totalSalesCents >= 0 &&
+             data.totalSalesCents <= 100000000000 &&
+             data.totalProfitCents is int &&
+             data.totalProfitCents >= 0 &&
+             data.totalProfitCents <= 100000000000 &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidTransaction(data) {
+      return data.userId is string &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             isValidId(data.productId) &&
+             data.productTitle is string &&
+             data.productTitle.size() >= 1 &&
+             data.productTitle.size() <= 120 &&
+             data.brand is string &&
+             data.brand.size() >= 1 &&
+             data.brand.size() <= 60 &&
+             data.quantity is int &&
+             data.quantity >= 1 &&
+             data.quantity <= 99 &&
+             data.unitPriceCents is int &&
+             data.unitPriceCents > 0 &&
+             data.unitPriceCents <= 100000000 &&
+             data.grossAmountCents is int &&
+             data.grossAmountCents == data.unitPriceCents * data.quantity &&
+             data.commissionBps is int &&
+             data.commissionBps >= 100 &&
+             data.commissionBps <= 8000 &&
+             data.profitCents is int &&
+             data.profitCents >= 0 &&
+             data.profitCents <= data.grossAmountCents &&
+             data.status == 'COMPLETED' &&
+             data.buyerLabel is string &&
+             data.buyerLabel.size() >= 1 &&
+             data.buyerLabel.size() <= 80 &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time;
+    }
+
+    match /users/{userId}/products/{productId} {
+      allow get: if isOwner(userId) && isValidId(productId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(productId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'brand', 'category', 'imageKey',
+                         'affiliateUrl', 'priceCents', 'commissionBps', 'active',
+                         'clicks', 'conversions', 'totalSalesCents', 'totalProfitCents',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'brand', 'description', 'category', 'imageKey',
+                         'affiliateUrl', 'affiliateTag', 'priceCents', 'commissionBps', 'active',
+                         'clicks', 'conversions', 'totalSalesCents', 'totalProfitCents',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidProduct(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(productId) &&
+                       isValidProduct(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt && (
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'brand', 'description', 'category', 'imageKey',
+                           'affiliateUrl', 'affiliateTag', 'priceCents', 'commissionBps',
+                           'active', 'updatedAt'
+                         ]) ||
+                         (
+                           incoming().clicks == existing().clicks + 1 &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['clicks', 'updatedAt'])
+                         ) ||
+                         (
+                           incoming().conversions > existing().conversions &&
+                           incoming().totalSalesCents > existing().totalSalesCents &&
+                           incoming().totalProfitCents >= existing().totalProfitCents &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'conversions', 'totalSalesCents', 'totalProfitCents', 'updatedAt'
+                           ])
+                         )
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(productId);
+    }
+
+    match /users/{userId}/transactions/{transactionId} {
+      allow get: if isOwner(userId) && isValidId(transactionId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(transactionId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'productId', 'productTitle', 'brand', 'quantity',
+                         'unitPriceCents', 'grossAmountCents', 'commissionBps',
+                         'profitCents', 'status', 'buyerLabel', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'productId', 'productTitle', 'brand', 'quantity',
+                         'unitPriceCents', 'grossAmountCents', 'commissionBps',
+                         'profitCents', 'status', 'buyerLabel', 'createdAt'
+                       ]) &&
+                       isValidTransaction(incoming()) &&
+                       exists(/databases/$(database)/documents/users/$(userId)/products/$(incoming().productId));
+
+      allow update: if false;
+      allow delete: if isOwner(userId) && isValidId(transactionId);
+    }
+  }
+}

@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">SponsorCart</string>
+    <string name="tagline">Curated Sponsor &amp; Affiliate Storefront</string>
+    <string name="nav_storefront">Store</string>
+    <string name="nav_catalog">Grab Links</string>
+    <string name="nav_earnings">Earnings</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="sign_out">Sign out</string>
+    <string name="affiliate_disclosure">Affiliate Partner Store · Earns commission on qualifying orders</string>
+    <string name="cd_hero_banner">Curated sponsor products flat-lay banner</string>
+    <string name="cd_empty_catalog">Empty affiliate catalog illustration</string>
+    <string name="cd_auth_banner">SponsorCart emerald and gold geometric banner</string>
+</resources>

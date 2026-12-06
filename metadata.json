@@ -1,0 +1,6 @@
+{
+  "name": "SponsorCart",
+  "description": "Curated sponsor storefront and affiliate link commerce hub with commission tracking and transaction profit analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

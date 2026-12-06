@@ -1,0 +1,185 @@
+{
+  "entities": {
+    "AffiliateProduct": {
+      "title": "AffiliateProduct",
+      "description": "A sponsor or partner product integrated into the creator's storefront with an affiliate link and commission rate.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner UID matching request.auth.uid"
+        },
+        "title": {
+          "type": "string",
+          "description": "Display name of the sponsor product"
+        },
+        "brand": {
+          "type": "string",
+          "description": "Sponsor brand or merchant name"
+        },
+        "description": {
+          "type": "string",
+          "description": "Short curated product pitch or details"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["TECH", "AUDIO", "WORKSPACE", "WELLNESS", "HOME", "OTHER"],
+          "description": "Storefront category filter key"
+        },
+        "imageKey": {
+          "type": "string",
+          "enum": ["tech", "audio", "workspace", "wellness", "home", "default"],
+          "description": "Visual theme key for product artwork"
+        },
+        "affiliateUrl": {
+          "type": "string",
+          "description": "Full tracked affiliate destination URL (http/https)"
+        },
+        "affiliateTag": {
+          "type": "string",
+          "description": "Affiliate partner referral code or tracking tag"
+        },
+        "priceCents": {
+          "type": "integer",
+          "description": "Product retail price in USD cents"
+        },
+        "commissionBps": {
+          "type": "integer",
+          "description": "Affiliate commission percentage in basis points (100 = 1%)"
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the product is live on the storefront"
+        },
+        "clicks": {
+          "type": "integer",
+          "description": "Total outbound affiliate link clicks"
+        },
+        "conversions": {
+          "type": "integer",
+          "description": "Total units sold via completed store transactions"
+        },
+        "totalSalesCents": {
+          "type": "integer",
+          "description": "Cumulative gross transaction volume in cents"
+        },
+        "totalProfitCents": {
+          "type": "integer",
+          "description": "Cumulative affiliate commission profit earned in cents"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "brand",
+        "category",
+        "imageKey",
+        "affiliateUrl",
+        "priceCents",
+        "commissionBps",
+        "active",
+        "clicks",
+        "conversions",
+        "totalSalesCents",
+        "totalProfitCents",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AffiliateTransaction": {
+      "title": "AffiliateTransaction",
+      "description": "An immutable completed storefront checkout order recording gross order amount, commission rate, and earned affiliate profit.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Store owner UID matching request.auth.uid"
+        },
+        "productId": {
+          "type": "string",
+          "description": "Referenced AffiliateProduct document ID"
+        },
+        "productTitle": {
+          "type": "string",
+          "description": "Snapshot of product title at purchase time"
+        },
+        "brand": {
+          "type": "string",
+          "description": "Snapshot of sponsor brand name"
+        },
+        "quantity": {
+          "type": "integer",
+          "description": "Number of units purchased"
+        },
+        "unitPriceCents": {
+          "type": "integer",
+          "description": "Unit price in cents at checkout"
+        },
+        "grossAmountCents": {
+          "type": "integer",
+          "description": "Total order amount paid in cents"
+        },
+        "commissionBps": {
+          "type": "integer",
+          "description": "Commission rate in basis points applied to this order"
+        },
+        "profitCents": {
+          "type": "integer",
+          "description": "Affiliate profit earned by the store owner in cents"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["COMPLETED"],
+          "description": "Completion status of the transaction"
+        },
+        "buyerLabel": {
+          "type": "string",
+          "description": "Customer label or checkout channel note"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when transaction completed via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": [
+        "userId",
+        "productId",
+        "productTitle",
+        "brand",
+        "quantity",
+        "unitPriceCents",
+        "grossAmountCents",
+        "commissionBps",
+        "profitCents",
+        "status",
+        "buyerLabel",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/products/{productId}": {
+      "schema": {
+        "$ref": "#/entities/AffiliateProduct"
+      },
+      "description": "User-scoped catalog of sponsor and affiliate products displayed in the store."
+    },
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": {
+        "$ref": "#/entities/AffiliateTransaction"
+      },
+      "description": "User-scoped ledger of completed store transactions and earned affiliate profits."
+    }
+  }
+}
